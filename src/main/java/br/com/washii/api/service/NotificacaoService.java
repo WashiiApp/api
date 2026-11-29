@@ -5,6 +5,7 @@ import br.com.washii.api.model.Agendamento;
 import br.com.washii.api.model.Notificacao;
 import br.com.washii.api.model.TipoUsuario;
 import br.com.washii.api.repository.AgendamentoRepository;
+import br.com.washii.api.exception.ValidationException;
 import br.com.washii.api.repository.NotificacaoRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -44,6 +45,14 @@ public class NotificacaoService {
 
     @Transactional(readOnly = true)
     public List<NotificacaoResponse> listarRecebidasPorCliente(UUID clienteId) {
+        return listarRecebidasPorCliente(clienteId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<NotificacaoResponse> listarRecebidasPorCliente(UUID clienteId, UUID usuarioId) {
+        if (usuarioId != null && !clienteId.equals(usuarioId)) {
+            throw new ValidationException("A operação só pode ser executada pelo usuário autenticado.");
+        }
         return notificacaoRepository
                 .buscarPorCliente(clienteId, TipoUsuario.LAVA_JATO)
                 .stream()
@@ -53,6 +62,14 @@ public class NotificacaoService {
 
     @Transactional(readOnly = true)
     public List<NotificacaoResponse> listarRecebidasPorLavaJato(UUID lavaJatoId) {
+        return listarRecebidasPorLavaJato(lavaJatoId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<NotificacaoResponse> listarRecebidasPorLavaJato(UUID lavaJatoId, UUID usuarioId) {
+        if (usuarioId != null && !lavaJatoId.equals(usuarioId)) {
+            throw new ValidationException("A operação só pode ser executada pelo usuário autenticado.");
+        }
         return notificacaoRepository
                 .buscarPorLavaJato(lavaJatoId, TipoUsuario.CLIENTE)
                 .stream()
@@ -62,10 +79,34 @@ public class NotificacaoService {
 
     @Transactional
     public NotificacaoResponse marcarComoLida(UUID id) {
+        return marcarComoLida(id, null);
+    }
+
+    @Transactional
+    public NotificacaoResponse marcarComoLida(UUID id, UUID usuarioId) {
         Notificacao notificacao = notificacaoRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Notificação não encontrada para o ID: " + id
                 ));
+
+        if (usuarioId != null) {
+            Agendamento agendamento = notificacao.getAgendamento();
+            boolean pertence = false;
+            if (agendamento != null) {
+                if (agendamento.getVeiculo() != null && agendamento.getVeiculo().getCliente() != null
+                        && usuarioId.equals(agendamento.getVeiculo().getCliente().getId())) {
+                    pertence = true;
+                }
+                if (!pertence && agendamento.getAgendamentoServicos() != null) {
+                    pertence = agendamento.getAgendamentoServicos().stream()
+                            .anyMatch(as -> as.getServico() != null && as.getServico().getLavaJato() != null
+                                    && usuarioId.equals(as.getServico().getLavaJato().getId()));
+                }
+            }
+            if (!pertence) {
+                throw new ValidationException("A notificação informada não pertence ao usuário autenticado.");
+            }
+        }
 
         if (!notificacao.isLida()) {
             notificacao.setLida(true);
