@@ -405,18 +405,27 @@ public class LavaJatoService {
             List<Agendamento> agendamentos,
             int capacidadeMaxima
     ) {
+        List<java.util.AbstractMap.SimpleEntry<LocalDateTime, LocalDateTime>> intervalosExistentes = agendamentos.stream()
+                .map(agendamento -> {
+                    LocalDateTime inicioExistente = agendamento.getData().atTime(agendamento.getHora());
+                    long duracaoExistente = Duration.between(
+                            LocalTime.MIDNIGHT,
+                            agendamento.getDuracaoTotal()
+                    ).toMinutes();
+                    return new java.util.AbstractMap.SimpleEntry<>(
+                            inicioExistente,
+                            inicioExistente.plusMinutes(duracaoExistente)
+                    );
+                })
+                .toList();
+
         List<LocalDateTime> limites = new ArrayList<>();
         limites.add(inicioCandidato);
         limites.add(fimCandidato);
 
-        for (Agendamento agendamento : agendamentos) {
-            LocalDateTime inicioExistente = agendamento.getData().atTime(agendamento.getHora());
-            long duracaoExistente = Duration.between(
-                    LocalTime.MIDNIGHT,
-                    agendamento.getDuracaoTotal()
-            ).toMinutes();
-
-            LocalDateTime fimExistente = inicioExistente.plusMinutes(duracaoExistente);
+        for (java.util.AbstractMap.SimpleEntry<LocalDateTime, LocalDateTime> intervalo : intervalosExistentes) {
+            LocalDateTime inicioExistente = intervalo.getKey();
+            LocalDateTime fimExistente = intervalo.getValue();
 
             boolean sobrepoe = inicioCandidato.isBefore(fimExistente)
                     && inicioExistente.isBefore(fimCandidato);
@@ -443,17 +452,9 @@ public class LavaJatoService {
             LocalDateTime inicioTrecho = limitesOrdenados.get(i);
             int ocupacao = 1; // atendimento que está sendo avaliado
 
-            for (Agendamento agendamento : agendamentos) {
-                LocalDateTime inicioExistente =
-                        agendamento.getData().atTime(agendamento.getHora());
-
-                long duracaoExistente = Duration.between(
-                        LocalTime.MIDNIGHT,
-                        agendamento.getDuracaoTotal()
-                ).toMinutes();
-
-                LocalDateTime fimExistente =
-                        inicioExistente.plusMinutes(duracaoExistente);
+            for (java.util.AbstractMap.SimpleEntry<LocalDateTime, LocalDateTime> intervalo : intervalosExistentes) {
+                LocalDateTime inicioExistente = intervalo.getKey();
+                LocalDateTime fimExistente = intervalo.getValue();
 
                 if (!inicioExistente.isAfter(inicioTrecho)
                         && fimExistente.isAfter(inicioTrecho)) {
