@@ -182,13 +182,16 @@ public class ServicoService {
 
     public void salvarAvaliacao(UUID lavaJatoId, UUID servicoId, AvaliacaoRequest request) {
         Servico servico = validarEObterServico(lavaJatoId, servicoId);
+        if (request.clienteId() == null) {
+            throw new ValidationException("O cliente é obrigatório para avaliar o serviço.");
+        }
+
         Cliente cliente = buscarClienteOuLancar(request.clienteId());
 
         Boolean jaUsouServico = agendamentoRepository
                 .existsAgendamentoConcluidoByServicoIdAndClienteId(servico.getId(), cliente.getId());
-        System.out.println(jaUsouServico);
 
-        if (!jaUsouServico) {
+        if (!Boolean.TRUE.equals(jaUsouServico)) {
             throw new IllegalArgumentException(
                     "Não é possível um cliente avaliar um serviço o qual ainda não tenha usado");
         }
