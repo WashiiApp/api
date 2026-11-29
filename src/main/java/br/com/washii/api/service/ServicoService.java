@@ -43,7 +43,16 @@ public class ServicoService {
     private final Cache<UUID, CategoriaVeiculo> categoriaVeiculoCache;
 
     @Transactional
-    public void salvarServico(UUID lavaJatoId, CadastroServicoRequest request){
+    public void salvarServico(UUID lavaJatoId, CadastroServicoRequest request) {
+        salvarServico(lavaJatoId, request, null);
+    }
+
+    @Transactional
+    public void salvarServico(UUID lavaJatoId, CadastroServicoRequest request, UUID usuarioId) {
+        if (usuarioId != null && !lavaJatoId.equals(usuarioId)) {
+            throw new ValidationException("A operação só pode ser executada pelo lava-jato autenticado.");
+        }
+
         LavaJato lavaJato = buscarLavaJatoOuLancar(lavaJatoId);
         CategoriaServico categoria = buscarCategoriaServicoOuLancar(request.categoriaServicoId());
 
@@ -70,6 +79,15 @@ public class ServicoService {
 
     @Transactional
     public void atualizarServico(UUID lavaJatoId, UUID servicoId, CadastroServicoRequest request) {
+        atualizarServico(lavaJatoId, servicoId, request, null);
+    }
+
+    @Transactional
+    public void atualizarServico(UUID lavaJatoId, UUID servicoId, CadastroServicoRequest request, UUID usuarioId) {
+        if (usuarioId != null && !lavaJatoId.equals(usuarioId)) {
+            throw new ValidationException("A operação só pode ser executada pelo lava-jato autenticado.");
+        }
+
         Servico servico = validarEObterServico(lavaJatoId, servicoId);
         CategoriaServico categoria = buscarCategoriaServicoOuLancar(request.categoriaServicoId());
 
@@ -83,6 +101,15 @@ public class ServicoService {
 
     @Transactional
     public void deletarServico(UUID lavaJatoId, UUID servicoId) {
+        deletarServico(lavaJatoId, servicoId, null);
+    }
+
+    @Transactional
+    public void deletarServico(UUID lavaJatoId, UUID servicoId, UUID usuarioId) {
+        if (usuarioId != null && !lavaJatoId.equals(usuarioId)) {
+            throw new ValidationException("A operação só pode ser executada pelo lava-jato autenticado.");
+        }
+
         Servico servico = validarEObterServico(lavaJatoId, servicoId);
         servico.setAtivo(false);
         servicoRepository.save(servico);
@@ -113,6 +140,17 @@ public class ServicoService {
     public void customizarServicoPorCategoriaServico(
             UUID lavaJatoId, UUID servicoId, List<CategoriaVeiculoServicoRequest> requestList
     ) {
+        customizarServicoPorCategoriaServico(lavaJatoId, servicoId, requestList, null);
+    }
+
+    @Transactional
+    public void customizarServicoPorCategoriaServico(
+            UUID lavaJatoId, UUID servicoId, List<CategoriaVeiculoServicoRequest> requestList, UUID usuarioId
+    ) {
+        if (usuarioId != null && !lavaJatoId.equals(usuarioId)) {
+            throw new ValidationException("A operação só pode ser executada pelo lava-jato autenticado.");
+        }
+
         Servico servico = validarEObterServico(lavaJatoId, servicoId);
 
         List<CategoriaVeiculoServico> listCustom = requestList.stream()
@@ -135,6 +173,15 @@ public class ServicoService {
 
     @Transactional
     public void atualizarCustomizacao(UUID lavaJatoId, UUID servicoId, UUID precoId, CategoriaVeiculoServicoRequest request) {
+        atualizarCustomizacao(lavaJatoId, servicoId, precoId, request, null);
+    }
+
+    @Transactional
+    public void atualizarCustomizacao(UUID lavaJatoId, UUID servicoId, UUID precoId, CategoriaVeiculoServicoRequest request, UUID usuarioId) {
+        if (usuarioId != null && !lavaJatoId.equals(usuarioId)) {
+            throw new ValidationException("A operação só pode ser executada pelo lava-jato autenticado.");
+        }
+
         validarEObterServico(lavaJatoId, servicoId);
 
         CategoriaVeiculoServico customServico = catVeiculoServicoRepository.findById(precoId)
@@ -156,6 +203,15 @@ public class ServicoService {
 
     @Transactional
     public void deletarCustomizacao(UUID lavaJatoId, UUID servicoId, UUID precoId) {
+        deletarCustomizacao(lavaJatoId, servicoId, precoId, null);
+    }
+
+    @Transactional
+    public void deletarCustomizacao(UUID lavaJatoId, UUID servicoId, UUID precoId, UUID usuarioId) {
+        if (usuarioId != null && !lavaJatoId.equals(usuarioId)) {
+            throw new ValidationException("A operação só pode ser executada pelo lava-jato autenticado.");
+        }
+
         validarEObterServico(lavaJatoId, servicoId);
 
         CategoriaVeiculoServico customServico = catVeiculoServicoRepository.findById(precoId)
