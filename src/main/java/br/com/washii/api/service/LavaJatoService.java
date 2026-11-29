@@ -101,6 +101,15 @@ public class LavaJatoService {
 
     @Transactional
     public void atualizar(UUID id, AtualizacaoLavaJatoRequest request) {
+        atualizar(id, request, null);
+    }
+
+    @Transactional
+    public void atualizar(UUID id, AtualizacaoLavaJatoRequest request, UUID usuarioId) {
+        if (usuarioId != null && !id.equals(usuarioId)) {
+            throw new ValidationException("A operação só pode ser executada pelo lava-jato autenticado.");
+        }
+
         LavaJato lavaJato = buscarLavaJato(id);
 
         if (request.fotoPerfil() != null) {
@@ -142,6 +151,15 @@ public class LavaJatoService {
 
     @Transactional
     public String atualizarFotoPerfil(UUID id, MultipartFile arquivo) {
+        return atualizarFotoPerfil(id, arquivo, null);
+    }
+
+    @Transactional
+    public String atualizarFotoPerfil(UUID id, MultipartFile arquivo, UUID usuarioId) {
+        if (usuarioId != null && !id.equals(usuarioId)) {
+            throw new ValidationException("A operação só pode ser executada pelo lava-jato autenticado.");
+        }
+
         if (arquivo == null || arquivo.isEmpty()) {
             throw new ValidationException("Selecione uma imagem válida.");
         }
@@ -204,6 +222,15 @@ public class LavaJatoService {
 
     @Transactional
     public void deletar(UUID id) {
+        deletar(id, null);
+    }
+
+    @Transactional
+    public void deletar(UUID id, UUID usuarioId) {
+        if (usuarioId != null && !id.equals(usuarioId)) {
+            throw new ValidationException("A operação só pode ser executada pelo lava-jato autenticado.");
+        }
+
         LavaJato lavaJato = buscarLavaJato(id);
         lavaJato.setAtivo(false);
         lavaJatoRepository.save(lavaJato);
@@ -214,6 +241,15 @@ public class LavaJatoService {
     // Expediente
     @Transactional
     public List<ExpedienteResponse> cadastrarExpediente(UUID lavaJatoId, List<ExpedienteRequest> expediente) {
+        return cadastrarExpediente(lavaJatoId, expediente, null);
+    }
+
+    @Transactional
+    public List<ExpedienteResponse> cadastrarExpediente(UUID lavaJatoId, List<ExpedienteRequest> expediente, UUID usuarioId) {
+        if (usuarioId != null && !lavaJatoId.equals(usuarioId)) {
+            throw new ValidationException("A operação só pode ser executada pelo lava-jato autenticado.");
+        }
+
         LavaJato lavaJato = buscarLavaJato(lavaJatoId);
         List<Disponibilidade> disponibilidades = expediente.stream()
                 .map(item -> criarDisponibilidade(lavaJato, item))
@@ -234,6 +270,15 @@ public class LavaJatoService {
 
     @Transactional
     public List<ExpedienteResponse> atualizarExpediente(UUID lavaJatoId, List<ExpedienteRequest> expediente) {
+        return atualizarExpediente(lavaJatoId, expediente, null);
+    }
+
+    @Transactional
+    public List<ExpedienteResponse> atualizarExpediente(UUID lavaJatoId, List<ExpedienteRequest> expediente, UUID usuarioId) {
+        if (usuarioId != null && !lavaJatoId.equals(usuarioId)) {
+            throw new ValidationException("A operação só pode ser executada pelo lava-jato autenticado.");
+        }
+
         LavaJato lavaJato = buscarLavaJato(lavaJatoId);
         List<Disponibilidade> disponibilidades = expediente.stream()
                 .map(item -> criarDisponibilidade(lavaJato, item))
@@ -250,6 +295,15 @@ public class LavaJatoService {
 
     @Transactional
     public void removerExpediente(UUID lavaJatoId, UUID expedienteId) {
+        removerExpediente(lavaJatoId, expedienteId, null);
+    }
+
+    @Transactional
+    public void removerExpediente(UUID lavaJatoId, UUID expedienteId, UUID usuarioId) {
+        if (usuarioId != null && !lavaJatoId.equals(usuarioId)) {
+            throw new ValidationException("A operação só pode ser executada pelo lava-jato autenticado.");
+        }
+
         Disponibilidade disponibilidade = disponibilidadeRepository.findByIdAndLavaJato_Id(expedienteId, lavaJatoId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Expediente não encontrado para o estabelecimento informado."));
@@ -405,18 +459,27 @@ public class LavaJatoService {
             List<Agendamento> agendamentos,
             int capacidadeMaxima
     ) {
+        List<java.util.AbstractMap.SimpleEntry<LocalDateTime, LocalDateTime>> intervalosExistentes = agendamentos.stream()
+                .map(agendamento -> {
+                    LocalDateTime inicioExistente = agendamento.getData().atTime(agendamento.getHora());
+                    long duracaoExistente = Duration.between(
+                            LocalTime.MIDNIGHT,
+                            agendamento.getDuracaoTotal()
+                    ).toMinutes();
+                    return new java.util.AbstractMap.SimpleEntry<>(
+                            inicioExistente,
+                            inicioExistente.plusMinutes(duracaoExistente)
+                    );
+                })
+                .toList();
+
         List<LocalDateTime> limites = new ArrayList<>();
         limites.add(inicioCandidato);
         limites.add(fimCandidato);
 
-        for (Agendamento agendamento : agendamentos) {
-            LocalDateTime inicioExistente = agendamento.getData().atTime(agendamento.getHora());
-            long duracaoExistente = Duration.between(
-                    LocalTime.MIDNIGHT,
-                    agendamento.getDuracaoTotal()
-            ).toMinutes();
-
-            LocalDateTime fimExistente = inicioExistente.plusMinutes(duracaoExistente);
+        for (java.util.AbstractMap.SimpleEntry<LocalDateTime, LocalDateTime> intervalo : intervalosExistentes) {
+            LocalDateTime inicioExistente = intervalo.getKey();
+            LocalDateTime fimExistente = intervalo.getValue();
 
             boolean sobrepoe = inicioCandidato.isBefore(fimExistente)
                     && inicioExistente.isBefore(fimCandidato);
@@ -443,17 +506,9 @@ public class LavaJatoService {
             LocalDateTime inicioTrecho = limitesOrdenados.get(i);
             int ocupacao = 1; // atendimento que está sendo avaliado
 
-            for (Agendamento agendamento : agendamentos) {
-                LocalDateTime inicioExistente =
-                        agendamento.getData().atTime(agendamento.getHora());
-
-                long duracaoExistente = Duration.between(
-                        LocalTime.MIDNIGHT,
-                        agendamento.getDuracaoTotal()
-                ).toMinutes();
-
-                LocalDateTime fimExistente =
-                        inicioExistente.plusMinutes(duracaoExistente);
+            for (java.util.AbstractMap.SimpleEntry<LocalDateTime, LocalDateTime> intervalo : intervalosExistentes) {
+                LocalDateTime inicioExistente = intervalo.getKey();
+                LocalDateTime fimExistente = intervalo.getValue();
 
                 if (!inicioExistente.isAfter(inicioTrecho)
                         && fimExistente.isAfter(inicioTrecho)) {
