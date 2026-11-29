@@ -288,7 +288,15 @@ public class AgendamentoService {
                 .and(AgendamentoSpecs.categoriaVeiculoIdEquals(categoriaVeiculoId))
                 .and(AgendamentoSpecs.dataBetween(dataInicio, dataFim));
 
-        Pageable pageableOrdenado = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), Sort.by(
+        int tamanhoPagina = pageable.getPageSize();
+        if (tamanhoPagina < 1) {
+            tamanhoPagina = 20;
+        }
+        if (tamanhoPagina > 100) {
+            tamanhoPagina = 100;
+        }
+
+        Pageable pageableOrdenado = PageRequest.of(pageable.getPageNumber(), tamanhoPagina, Sort.by(
                 Sort.Order.asc("data"), Sort.Order.asc("hora"), Sort.Order.asc("id")));
         return agendamentoRepository.findAll(specs, pageableOrdenado);
     }
