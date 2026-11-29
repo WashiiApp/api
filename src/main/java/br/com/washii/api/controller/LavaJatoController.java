@@ -177,9 +177,11 @@ public class LavaJatoController {
     public ResponseEntity<Void> salvarAvaliacao(
             @PathVariable UUID lavaJatoId,
             @PathVariable UUID servicoId,
-            @Valid @RequestBody AvaliacaoRequest request
+            @Valid @RequestBody AvaliacaoRequest request,
+            Authentication authentication
     ){
-        servicoService.salvarAvaliacao(lavaJatoId, servicoId, request);
+        UUID usuarioId = authentication != null ? UUID.fromString(authentication.getName()) : null;
+        servicoService.salvarAvaliacao(lavaJatoId, servicoId, request, usuarioId);
         return ResponseEntity.noContent().build();
     }
 
@@ -187,9 +189,11 @@ public class LavaJatoController {
     public ResponseEntity<Void> apagarAvaliacao(
             @PathVariable UUID lavaJatoId,
             @PathVariable UUID servicoId,
-            @PathVariable UUID avaliacaoId
+            @PathVariable UUID avaliacaoId,
+            Authentication authentication
     ){
-        servicoService.apagarAvaliacao(lavaJatoId, servicoId, avaliacaoId);
+        UUID usuarioId = authentication != null ? UUID.fromString(authentication.getName()) : null;
+        servicoService.apagarAvaliacao(lavaJatoId, servicoId, avaliacaoId, usuarioId);
         return ResponseEntity.noContent().build();
     }
 
