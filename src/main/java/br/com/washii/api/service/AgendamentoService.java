@@ -248,9 +248,9 @@ public class AgendamentoService {
         if (novoStatus == StatusAgendamento.AGENDADO) {
             throw new ValidationException("O status AGENDADO é atribuído somente na criação.");
         }
-        boolean transicaoValida = agendamento.getStatusAgendamento() == StatusAgendamento.AGENDADO
-                && (novoStatus == StatusAgendamento.CONCLUIDO || novoStatus == StatusAgendamento.CANCELADO);
-        if (!transicaoValida) throw new BusinessException("Transição de status não permitida.");
+        if (!transicaoPermitida(agendamento.getStatusAgendamento(), novoStatus)) {
+            throw new BusinessException("Transição de status não permitida.");
+        }
         StatusAgendamento statusAnterior = agendamento.getStatusAgendamento();
         agendamento.setStatusAgendamento(novoStatus);
 
@@ -299,6 +299,11 @@ public class AgendamentoService {
         Pageable pageableOrdenado = PageRequest.of(pageable.getPageNumber(), tamanhoPagina, Sort.by(
                 Sort.Order.asc("data"), Sort.Order.asc("hora"), Sort.Order.asc("id")));
         return agendamentoRepository.findAll(specs, pageableOrdenado);
+    }
+
+    private boolean transicaoPermitida(StatusAgendamento atual, StatusAgendamento novo) {
+        return atual == StatusAgendamento.AGENDADO
+                && (novo == StatusAgendamento.CONCLUIDO || novo == StatusAgendamento.CANCELADO);
     }
 
     private Agendamento buscarAgendamentoOuLancar(UUID id) {
