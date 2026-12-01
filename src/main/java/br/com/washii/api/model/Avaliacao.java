@@ -17,7 +17,8 @@ import java.util.UUID;
                 @UniqueConstraint(columnNames = {"id_cliente", "id_servico"})
         }
 )
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)

@@ -14,7 +14,8 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "agendamento")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)

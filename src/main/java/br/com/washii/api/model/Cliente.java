@@ -3,16 +3,18 @@ package br.com.washii.api.model;
 
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
-import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import java.util.List;
 
 @Entity
 @Table(name = "cliente")
 @PrimaryKeyJoinColumn(name = "id_usuario") // <-- Indica qual o nome da FK na tabela cliente que aponta para usuario
-@Data
+@Getter
+@Setter
 @AllArgsConstructor
 @NoArgsConstructor
 /*
@@ -28,7 +30,7 @@ import java.util.List;
  * Se fosse 'callSuper = false' (que é o padrão), o Lombok ignoraria a classe pai e compararia
  * apenas os campos específicos da classe Cliente.
  */
-@EqualsAndHashCode(callSuper = true)
+@EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class Cliente extends Usuario{
 
     @Column(unique = true, nullable = false, length = 11)

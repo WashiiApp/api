@@ -11,7 +11,8 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "notificacao")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
