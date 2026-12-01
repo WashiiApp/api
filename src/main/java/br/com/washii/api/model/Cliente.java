@@ -30,7 +30,7 @@ import java.util.List;
  * Se fosse 'callSuper = false' (que é o padrão), o Lombok ignoraria a classe pai e compararia
  * apenas os campos específicos da classe Cliente.
  */
-@EqualsAndHashCode(callSuper = true)
+@EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class Cliente extends Usuario{
 
     @Column(unique = true, nullable = false, length = 11)
