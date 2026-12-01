@@ -2,6 +2,7 @@ package br.com.washii.api.service;
 
 import br.com.washii.api.dto.request.AvaliacaoRequest;
 import br.com.washii.api.dto.request.CadastroServicoRequest;
+import br.com.washii.api.dto.request.AtualizacaoServicoRequest;
 import br.com.washii.api.dto.request.CategoriaVeiculoServicoRequest;
 import br.com.washii.api.dto.request.AtualizarStatusServicoRequest;
 import br.com.washii.api.dto.response.AvaliacaoResponse;
@@ -69,7 +70,7 @@ public class ServicoService {
     }
 
     @Transactional
-    public void atualizarServico(UUID lavaJatoId, UUID servicoId, CadastroServicoRequest request) {
+    public void atualizarServico(UUID lavaJatoId, UUID servicoId, AtualizacaoServicoRequest request) {
         Servico servico = validarEObterServico(lavaJatoId, servicoId);
         CategoriaServico categoria = buscarCategoriaServicoOuLancar(request.categoriaServicoId());
 

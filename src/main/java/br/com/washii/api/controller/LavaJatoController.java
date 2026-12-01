@@ -129,7 +129,7 @@ public class LavaJatoController {
     public ResponseEntity<Void> atualizarServico(
             @PathVariable UUID lavaJatoId,
             @PathVariable UUID servicoId,
-            @Valid @RequestBody CadastroServicoRequest request)
+            @Valid @RequestBody AtualizacaoServicoRequest request)
     {
         servicoService.atualizarServico(lavaJatoId, servicoId, request);
         return ResponseEntity.noContent().build();
