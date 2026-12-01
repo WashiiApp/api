@@ -2,6 +2,7 @@ package br.com.washii.api.service;
 
 import br.com.washii.api.dto.request.AvaliacaoRequest;
 import br.com.washii.api.dto.request.CadastroServicoRequest;
+import br.com.washii.api.dto.request.AtualizacaoServicoRequest;
 import br.com.washii.api.dto.request.CategoriaVeiculoServicoRequest;
 import br.com.washii.api.dto.request.AtualizarStatusServicoRequest;
 import br.com.washii.api.dto.response.AvaliacaoResponse;
