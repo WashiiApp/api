@@ -37,6 +37,16 @@ public class LavaJatoController {
         return ResponseEntity.ok(lavaJatoResponse);
     }
 
+    @GetMapping("/proximos")
+    public ResponseEntity<List<LavaJatoProximoResponse>> buscarProximos(
+            @RequestParam double latitude,
+            @RequestParam double longitude,
+            @RequestParam(defaultValue = "10") double raioKm,
+            @RequestParam(defaultValue = "20") int limite
+    ) {
+        return ResponseEntity.ok(lavaJatoService.buscarProximos(latitude, longitude, raioKm, limite));
+    }
+
     @PutMapping("/{id}")
     public ResponseEntity<Void> atualizar(
             @PathVariable UUID id,
