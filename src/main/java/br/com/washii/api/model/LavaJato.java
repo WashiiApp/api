@@ -8,10 +8,11 @@ import org.locationtech.jts.geom.Point; // Vem da dependencia hibernate-spatial
 @Entity
 @Table(name = "lava_jato")
 @PrimaryKeyJoinColumn(name = "id_usuario") // Indica a relação com a tabela pai
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@EqualsAndHashCode(callSuper = true)
+@EqualsAndHashCode(callSuper = true, onlyExplicitlyIncluded = true)
 public class LavaJato extends Usuario {
 
     @Column(name = "razao_social", nullable = false, length = 200)

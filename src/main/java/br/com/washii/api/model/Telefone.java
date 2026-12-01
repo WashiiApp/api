@@ -15,7 +15,8 @@ import java.util.UUID;
                 @UniqueConstraint(columnNames = {"ddd", "numero"})
         }
 )
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)

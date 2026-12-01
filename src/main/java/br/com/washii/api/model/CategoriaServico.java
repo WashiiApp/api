@@ -9,7 +9,8 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "categoria_servico")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 /*
