@@ -7,6 +7,7 @@ import br.com.washii.api.dto.response.ExpedienteResponse;
 import br.com.washii.api.exception.BusinessException;
 import br.com.washii.api.exception.ResourceNotFoundException;
 import br.com.washii.api.exception.ValidationException;
+import br.com.washii.api.dto.response.LavaJatoProximoResponse;
 import br.com.washii.api.model.Disponibilidade;
 import br.com.washii.api.model.DiasSemana;
 import br.com.washii.api.model.LavaJato;
@@ -97,6 +98,39 @@ public class LavaJatoService {
     @Transactional(readOnly = true)
     public LavaJatoResponse buscarPorId(UUID id){
         return lavaJatoCache.buscarPorId(id);
+    }
+
+    @Transactional(readOnly = true)
+    public List<LavaJatoProximoResponse> buscarProximos(
+            double latitude,
+            double longitude,
+            double raioKm,
+            int limite
+    ) {
+        if (!Double.isFinite(latitude) || latitude < -90 || latitude > 90
+                || !Double.isFinite(longitude) || longitude < -180 || longitude > 180) {
+            throw new ValidationException("Informe coordenadas válidas (latitude entre -90 e 90 e longitude entre -180 e 180).");
+        }
+        if (!Double.isFinite(raioKm) || raioKm <= 0 || raioKm > 100) {
+            throw new ValidationException("O raio deve ser maior que zero e não pode ultrapassar 100 km.");
+        }
+        if (limite < 1 || limite > 100) {
+            throw new ValidationException("O limite deve estar entre 1 e 100 estabelecimentos.");
+        }
+
+        List<LavaJatoRepository.LavaJatoProximidade> proximidades =
+                lavaJatoRepository.buscarIdsProximos(latitude, longitude, raioKm * 1_000, limite);
+        var lavaJatosPorId = lavaJatoRepository.findAllById(
+                        proximidades.stream().map(LavaJatoRepository.LavaJatoProximidade::getId).toList())
+                .stream()
+                .collect(java.util.stream.Collectors.toMap(LavaJato::getId, lavaJato -> lavaJato));
+
+        return proximidades.stream()
+                .map(proximidade -> new LavaJatoProximoResponse(
+                        LavaJatoResponse.fromEntity(lavaJatosPorId.get(proximidade.getId())),
+                        proximidade.getDistanciaMetros()
+                ))
+                .toList();
     }
 
     @Transactional
