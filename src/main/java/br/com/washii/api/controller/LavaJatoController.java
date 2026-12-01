@@ -117,7 +117,7 @@ public class LavaJatoController {
         UUID usuarioId = authentication != null ? UUID.fromString(authentication.getName()) : null;
         servicoService.salvarServico(lavaJatoId, request, usuarioId);
 
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
     @GetMapping("/{lavaJatoId}/servicos")
