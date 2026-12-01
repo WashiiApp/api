@@ -11,6 +11,8 @@ import br.com.washii.api.model.*;
 import br.com.washii.api.repository.*;
 import br.com.washii.api.service.cache.ServicoRedisService;
 import br.com.washii.api.exception.ValidationException;
+import br.com.washii.api.exception.ResourceNotFoundException;
+import br.com.washii.api.exception.BusinessException;
 import com.github.benmanes.caffeine.cache.Cache;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
@@ -138,10 +140,10 @@ public class ServicoService {
         validarEObterServico(lavaJatoId, servicoId);
 
         CategoriaVeiculoServico customServico = catVeiculoServicoRepository.findById(precoId)
-                .orElseThrow(() -> new IllegalArgumentException("Customização de preço não encontrada com o id = " + precoId));
+                .orElseThrow(() -> new ResourceNotFoundException("Customização de preço não encontrada com o id = " + precoId));
 
         if (!customServico.getServico().getId().equals(servicoId)) {
-            throw new IllegalArgumentException("A customização informada não pertence ao serviço especificado");
+            throw new ResourceNotFoundException("Customização de preço não encontrada para o serviço informado.");
         }
 
         CategoriaVeiculo catVeiculo = buscarCategoriaVeiculoOuLancar(request.categoriaVeiculoId());
@@ -159,10 +161,10 @@ public class ServicoService {
         validarEObterServico(lavaJatoId, servicoId);
 
         CategoriaVeiculoServico customServico = catVeiculoServicoRepository.findById(precoId)
-                .orElseThrow(() -> new IllegalArgumentException("Customização de preço não encontrada com o id = " + precoId));
+                .orElseThrow(() -> new ResourceNotFoundException("Customização de preço não encontrada com o id = " + precoId));
 
         if (!customServico.getServico().getId().equals(servicoId)) {
-            throw new IllegalArgumentException("A customização informada não pertence ao serviço especificado");
+            throw new ResourceNotFoundException("Customização de preço não encontrada para o serviço informado.");
         }
 
         catVeiculoServicoRepository.delete(customServico);
@@ -189,7 +191,7 @@ public class ServicoService {
         System.out.println(jaUsouServico);
 
         if (!jaUsouServico) {
-            throw new IllegalArgumentException(
+            throw new BusinessException(
                     "Não é possível um cliente avaliar um serviço o qual ainda não tenha usado");
         }
 
@@ -214,20 +216,20 @@ public class ServicoService {
 
     private LavaJato buscarLavaJatoOuLancar(UUID lavaJatoId) {
         return lavaJatoRepository.findById(lavaJatoId)
-                .orElseThrow(() -> new IllegalArgumentException("Lava Jato não encontrado com o id = " + lavaJatoId));
+                .orElseThrow(() -> new ResourceNotFoundException("Lava Jato não encontrado com o id = " + lavaJatoId));
     }
 
     private @NonNull CategoriaServico buscarCategoriaServicoOuLancar(UUID categoriaServicoId) {
         return categoriaServicoCache.get(categoriaServicoId, uuid ->
                 catServicoRepository.findById(uuid)
-                        .orElseThrow(() -> new IllegalArgumentException("Categoria de serviço não encontrada com o id = " + uuid))
+                        .orElseThrow(() -> new ResourceNotFoundException("Categoria de serviço não encontrada com o id = " + uuid))
         );
     }
 
     private @NonNull CategoriaVeiculo buscarCategoriaVeiculoOuLancar(UUID categoriaVeiculoId) {
         return categoriaVeiculoCache.get(categoriaVeiculoId, uuid ->
                 catVeiculoRepository.findById(uuid)
-                        .orElseThrow(() -> new IllegalArgumentException("Categoria de veiculo não encontrada com o id = " + uuid))
+                        .orElseThrow(() -> new ResourceNotFoundException("Categoria de veiculo não encontrada com o id = " + uuid))
         );
     }
 
@@ -235,10 +237,10 @@ public class ServicoService {
         LavaJato lavaJato = buscarLavaJatoOuLancar(lavaJatoId);
 
         Servico servico = servicoRepository.findById(servicoId)
-                .orElseThrow(() -> new IllegalArgumentException("Serviço não encontrado com o id = " + servicoId));
+                .orElseThrow(() -> new ResourceNotFoundException("Serviço não encontrado com o id = " + servicoId));
 
         if (Boolean.FALSE.equals(servicoRepository.existsByIdAndLavaJato(servicoId, lavaJato))) {
-            throw new IllegalArgumentException("O serviço não pertence ao lava jato informado");
+            throw new ResourceNotFoundException("Serviço não encontrado para o lava-jato informado.");
         }
 
         return servico;
@@ -246,15 +248,15 @@ public class ServicoService {
 
     private Cliente buscarClienteOuLancar(UUID id) {
         return clienteRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Cliente não encontrado com id = " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Cliente não encontrado com id = " + id));
     }
 
     private Avaliacao validarEObterAvalicao(UUID servicoId, UUID avaliacaoId) {
         Avaliacao avaliacao = avaliacaoRepository.findById(avaliacaoId)
-                .orElseThrow(() -> new IllegalArgumentException("Não foi encontrado uma avaliacão com o id = " + avaliacaoId));
+                .orElseThrow(() -> new ResourceNotFoundException("Avaliação não encontrada com o id = " + avaliacaoId));
 
         if (!avaliacao.getServico().getId().equals(servicoId)){
-            throw new IllegalArgumentException("A avaliação de id = " + avaliacaoId + " não pertence ao servico de id = " + servicoId);
+            throw new ResourceNotFoundException("Avaliação não encontrada para o serviço informado.");
         }
 
         return avaliacao;

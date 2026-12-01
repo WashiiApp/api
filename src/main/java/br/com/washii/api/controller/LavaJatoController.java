@@ -105,7 +105,7 @@ public class LavaJatoController {
     {
         servicoService.salvarServico(lavaJatoId, request);
 
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
     @GetMapping("/{lavaJatoId}/servicos")
@@ -180,7 +180,7 @@ public class LavaJatoController {
             @Valid @RequestBody AvaliacaoRequest request
     ){
         servicoService.salvarAvaliacao(lavaJatoId, servicoId, request);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
     @DeleteMapping("{lavaJatoId}/servicos/{servicoId}/avaliacoes/{avaliacaoId}")
@@ -214,7 +214,7 @@ public class LavaJatoController {
             @RequestBody List<CategoriaVeiculoServicoRequest> request
     ){
         servicoService.customizarServicoPorCategoriaServico(lavaJatoId, servicoId, request);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
     @PutMapping("/{lavaJatoId}/servicos/{servicoId}/precos/{precoId}")
