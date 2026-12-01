@@ -16,7 +16,8 @@ import java.util.UUID;
 @Entity
 @Table(name = "usuario")
 @Inheritance(strategy = InheritanceType.JOINED)
-@Data
+@Getter
+@Setter
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
 // Necessário implementar Persistable<UUID> pois o UUID será gerado externamente
 // Para o jpa não achar que estamos fazendo uma operacão de update

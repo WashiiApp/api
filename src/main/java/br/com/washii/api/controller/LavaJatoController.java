@@ -40,9 +40,11 @@ public class LavaJatoController {
     @PutMapping("/{id}")
     public ResponseEntity<Void> atualizar(
             @PathVariable UUID id,
-            @RequestBody AtualizacaoLavaJatoRequest request)
+            @RequestBody AtualizacaoLavaJatoRequest request,
+            Authentication authentication)
     {
-        lavaJatoService.atualizar(id, request);
+        UUID usuarioId = authentication != null ? UUID.fromString(authentication.getName()) : null;
+        lavaJatoService.atualizar(id, request, usuarioId);
 
         return ResponseEntity.noContent().build();
     }
@@ -50,15 +52,18 @@ public class LavaJatoController {
     @PatchMapping(value = "/{id}/foto-perfil", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Void> atualizarFotoPerfil(
             @PathVariable UUID id,
-            @RequestParam("arquivo") MultipartFile arquivo
+            @RequestParam("arquivo") MultipartFile arquivo,
+            Authentication authentication
     ) {
-        lavaJatoService.atualizarFotoPerfil(id, arquivo);
+        UUID usuarioId = authentication != null ? UUID.fromString(authentication.getName()) : null;
+        lavaJatoService.atualizarFotoPerfil(id, arquivo, usuarioId);
         return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deletar(@PathVariable UUID id){
-        lavaJatoService.deletar(id);
+    public ResponseEntity<Void> deletar(@PathVariable UUID id, Authentication authentication){
+        UUID usuarioId = authentication != null ? UUID.fromString(authentication.getName()) : null;
+        lavaJatoService.deletar(id, usuarioId);
 
         return ResponseEntity.noContent().build();
     }
@@ -67,10 +72,12 @@ public class LavaJatoController {
     @PostMapping("/{id}/expedientes")
     public ResponseEntity<List<ExpedienteResponse>> cadastrarExpediente(
             @PathVariable UUID id,
-            @Valid @RequestBody List<@Valid ExpedienteRequest> expediente)
+            @Valid @RequestBody List<@Valid ExpedienteRequest> expediente,
+            Authentication authentication)
     {
+        UUID usuarioId = authentication != null ? UUID.fromString(authentication.getName()) : null;
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(lavaJatoService.cadastrarExpediente(id, expediente));
+                .body(lavaJatoService.cadastrarExpediente(id, expediente, usuarioId));
     }
 
     @GetMapping("/{id}/expedientes")
@@ -82,18 +89,21 @@ public class LavaJatoController {
     @PutMapping("/{id}/expedientes")
     public ResponseEntity<List<ExpedienteResponse>> atualizarExpediente(
             @PathVariable UUID id,
-            @Valid @RequestBody List<@Valid ExpedienteRequest> expediente)
+            @Valid @RequestBody List<@Valid ExpedienteRequest> expediente,
+            Authentication authentication)
     {
-        return ResponseEntity.ok(lavaJatoService.atualizarExpediente(id, expediente));
+        UUID usuarioId = authentication != null ? UUID.fromString(authentication.getName()) : null;
+        return ResponseEntity.ok(lavaJatoService.atualizarExpediente(id, expediente, usuarioId));
     }
 
     @DeleteMapping("/{id}/expedientes/{expedienteId}")
     public ResponseEntity<Void> removerExpediente(
             @PathVariable UUID id,
-            @PathVariable UUID expedienteId)
+            @PathVariable UUID expedienteId,
+            Authentication authentication)
     {
-
-        lavaJatoService.removerExpediente(id, expedienteId);
+        UUID usuarioId = authentication != null ? UUID.fromString(authentication.getName()) : null;
+        lavaJatoService.removerExpediente(id, expedienteId, usuarioId);
         return ResponseEntity.noContent().build();
     }
 
@@ -101,9 +111,11 @@ public class LavaJatoController {
     @PostMapping("/{lavaJatoId}/servicos")
     public ResponseEntity<Void> salvarServico(
             @PathVariable UUID lavaJatoId,
-            @Valid @RequestBody CadastroServicoRequest request)
+            @Valid @RequestBody CadastroServicoRequest request,
+            Authentication authentication)
     {
-        servicoService.salvarServico(lavaJatoId, request);
+        UUID usuarioId = authentication != null ? UUID.fromString(authentication.getName()) : null;
+        servicoService.salvarServico(lavaJatoId, request, usuarioId);
 
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
@@ -129,18 +141,22 @@ public class LavaJatoController {
     public ResponseEntity<Void> atualizarServico(
             @PathVariable UUID lavaJatoId,
             @PathVariable UUID servicoId,
-            @Valid @RequestBody CadastroServicoRequest request)
+            @Valid @RequestBody CadastroServicoRequest request,
+            Authentication authentication)
     {
-        servicoService.atualizarServico(lavaJatoId, servicoId, request);
+        UUID usuarioId = authentication != null ? UUID.fromString(authentication.getName()) : null;
+        servicoService.atualizarServico(lavaJatoId, servicoId, request, usuarioId);
         return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{lavaJatoId}/servicos/{servicoId}")
     public ResponseEntity<Void> deletarServico(
             @PathVariable UUID lavaJatoId,
-            @PathVariable UUID servicoId
+            @PathVariable UUID servicoId,
+            Authentication authentication
     ){
-        servicoService.deletarServico(lavaJatoId, servicoId);
+        UUID usuarioId = authentication != null ? UUID.fromString(authentication.getName()) : null;
+        servicoService.deletarServico(lavaJatoId, servicoId, usuarioId);
         return ResponseEntity.noContent().build();
     }
 
@@ -177,19 +193,23 @@ public class LavaJatoController {
     public ResponseEntity<Void> salvarAvaliacao(
             @PathVariable UUID lavaJatoId,
             @PathVariable UUID servicoId,
-            @Valid @RequestBody AvaliacaoRequest request
+            @Valid @RequestBody AvaliacaoRequest request,
+            Authentication authentication
     ){
-        servicoService.salvarAvaliacao(lavaJatoId, servicoId, request);
-        return ResponseEntity.status(HttpStatus.CREATED).build();
+        UUID usuarioId = authentication != null ? UUID.fromString(authentication.getName()) : null;
+        servicoService.salvarAvaliacao(lavaJatoId, servicoId, request, usuarioId);
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("{lavaJatoId}/servicos/{servicoId}/avaliacoes/{avaliacaoId}")
     public ResponseEntity<Void> apagarAvaliacao(
             @PathVariable UUID lavaJatoId,
             @PathVariable UUID servicoId,
-            @PathVariable UUID avaliacaoId
+            @PathVariable UUID avaliacaoId,
+            Authentication authentication
     ){
-        servicoService.apagarAvaliacao(lavaJatoId, servicoId, avaliacaoId);
+        UUID usuarioId = authentication != null ? UUID.fromString(authentication.getName()) : null;
+        servicoService.apagarAvaliacao(lavaJatoId, servicoId, avaliacaoId, usuarioId);
         return ResponseEntity.noContent().build();
     }
 
@@ -211,10 +231,12 @@ public class LavaJatoController {
     public ResponseEntity<Void> atualizarCustomizacaoDeServico(
             @PathVariable UUID lavaJatoId,
             @PathVariable UUID servicoId,
-            @RequestBody List<CategoriaVeiculoServicoRequest> request
+            @RequestBody List<CategoriaVeiculoServicoRequest> request,
+            Authentication authentication
     ){
-        servicoService.customizarServicoPorCategoriaServico(lavaJatoId, servicoId, request);
-        return ResponseEntity.status(HttpStatus.CREATED).build();
+        UUID usuarioId = authentication != null ? UUID.fromString(authentication.getName()) : null;
+        servicoService.customizarServicoPorCategoriaServico(lavaJatoId, servicoId, request, usuarioId);
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/{lavaJatoId}/servicos/{servicoId}/precos/{precoId}")
@@ -222,9 +244,11 @@ public class LavaJatoController {
             @PathVariable UUID lavaJatoId,
             @PathVariable UUID servicoId,
             @PathVariable UUID precoId,
-            @RequestBody CategoriaVeiculoServicoRequest request
+            @RequestBody CategoriaVeiculoServicoRequest request,
+            Authentication authentication
     ){
-        servicoService.atualizarCustomizacao(lavaJatoId, servicoId, precoId, request);
+        UUID usuarioId = authentication != null ? UUID.fromString(authentication.getName()) : null;
+        servicoService.atualizarCustomizacao(lavaJatoId, servicoId, precoId, request, usuarioId);
         return ResponseEntity.noContent().build();
     }
 
@@ -232,9 +256,11 @@ public class LavaJatoController {
     public ResponseEntity<CategoriaVeiculoServicoResponse> buscarPorCustomizacoes(
             @PathVariable UUID lavaJatoId,
             @PathVariable UUID servicoId,
-            @PathVariable UUID precoId
+            @PathVariable UUID precoId,
+            Authentication authentication
     ){
-        servicoService.deletarCustomizacao(lavaJatoId, servicoId, precoId);
+        UUID usuarioId = authentication != null ? UUID.fromString(authentication.getName()) : null;
+        servicoService.deletarCustomizacao(lavaJatoId, servicoId, precoId, usuarioId);
         return ResponseEntity.noContent().build();
     }
 

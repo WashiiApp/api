@@ -9,7 +9,8 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "dias_semana")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)

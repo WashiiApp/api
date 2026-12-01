@@ -12,7 +12,8 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "disponibilidade")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
