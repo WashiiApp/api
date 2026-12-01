@@ -17,7 +17,8 @@ import java.util.UUID;
                 @UniqueConstraint(columnNames = {"id_lavajato", "nome"}) // Impede nomes duplicados no mesmo lava-jato
         }
 )
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @EqualsAndHashCode(onlyExplicitlyIncluded = true)
