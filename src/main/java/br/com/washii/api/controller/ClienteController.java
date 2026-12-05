@@ -25,9 +25,10 @@ public class ClienteController {
 
     @GetMapping("/{id}")
     public ResponseEntity<ClienteResponse> buscarPorId(
-            @PathVariable UUID id
+            @PathVariable UUID id,
+            Authentication authentication
     ) {
-        ClienteResponse response = clienteService.buscarPorId(id);
+        ClienteResponse response = clienteService.buscarPorId(id, usuarioId(authentication));
 
         return ResponseEntity.ok(response);
     }
@@ -35,18 +36,20 @@ public class ClienteController {
     @PutMapping("/{id}")
     public ResponseEntity<Void> atualizar(
             @PathVariable UUID id,
-            @Valid @RequestBody AtualizarClienteRequest request
+            @Valid @RequestBody AtualizarClienteRequest request,
+            Authentication authentication
     ) {
-        clienteService.atualizar(id, request);
+        clienteService.atualizar(id, usuarioId(authentication), request);
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping(value = "/{id}/foto-perfil", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Void> atualizarFotoPerfil(
             @PathVariable UUID id,
-            @RequestParam("arquivo") MultipartFile arquivo
+            @RequestParam("arquivo") MultipartFile arquivo,
+            Authentication authentication
     ) {
-        clienteService.atualizarFotoPerfil(id, arquivo);
+        clienteService.atualizarFotoPerfil(id, usuarioId(authentication), arquivo);
         return ResponseEntity.noContent().build();
     }
 
