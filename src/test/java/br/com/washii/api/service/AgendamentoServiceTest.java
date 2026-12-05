@@ -115,4 +115,16 @@ class AgendamentoServiceTest {
         assertThat(agendamento.getStatusAgendamento()).isEqualTo(StatusAgendamento.AGENDADO);
         verifyNoInteractions(eventPublisher, horarioDisponivelCache);
     }
+    @Test
+    void naoDeveAtualizarStatusParaAgendado(){
+        UUID clienteId = UUID.randomUUID();
+        UUID lavaJatoId = UUID.randomUUID();
+        Agendamento agendamento= criarAgendamento(clienteId,lavaJatoId,StatusAgendamento.AGENDADO);
+        when(agendamentoRepository.findById(agendamento.getId())).thenReturn(Optional.of(agendamento));
+        when(agendamentoServicoRepository.findByAgendamento(agendamento)).thenReturn(agendamento.getAgendamentoServicos());
+        assertThatThrownBy(() -> service.atualizarStatus(agendamento.getId(),lavaJatoId,StatusAgendamento.AGENDADO))
+                .isInstanceOf(ValidationException.class)
+                .hasMessage("O status AGENDADO é atribuído somente na criação.");
+        verifyNoInteractions(eventPublisher, horarioDisponivelCache);
+    }
 }
