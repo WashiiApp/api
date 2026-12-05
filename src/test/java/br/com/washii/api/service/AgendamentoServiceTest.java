@@ -62,6 +62,10 @@ class AgendamentoServiceTest {
         agendamento.setAgendamentoServicos(agendamentoServicos);
         return agendamento;
     }
+    private void prepararRepositoriosParaAtualizarStatus(Agendamento agendamento){
+        when(agendamentoRepository.findById(agendamento.getId())).thenReturn(Optional.of(agendamento));
+        when(agendamentoServicoRepository.findByAgendamento(agendamento)).thenReturn(agendamento.getAgendamentoServicos());
+    }
 
     @Test
     void naoDeveCancelarAgendamentoConcluidoPeloCliente() {
@@ -92,11 +96,9 @@ class AgendamentoServiceTest {
         UUID clienteDono = UUID.randomUUID();
         Agendamento agendamento = criarAgendamento(clienteDono,UUID.randomUUID(), StatusAgendamento.AGENDADO);
         UUID outroCliente = UUID.randomUUID();
-
         when(agendamentoRepository.findById(agendamento.getId())).thenReturn(Optional.of(agendamento));
-
         assertThatThrownBy(() -> service.cancelarPeloCliente(agendamento.getId(), outroCliente))
-                .isInstanceOf(ValidationException.class)
+                .isExactlyInstanceOf(ValidationException.class)
                 .hasMessage("O agendamento não pertence ao cliente autenticado.");
         assertThat(agendamento.getStatusAgendamento()).isEqualTo(StatusAgendamento.AGENDADO);
         verifyNoInteractions(eventPublisher, horarioDisponivelCache);
@@ -107,10 +109,9 @@ class AgendamentoServiceTest {
         UUID lavaJatoDonoId = UUID.randomUUID();
         UUID lavaJatoIntrusoId = UUID.randomUUID();
         Agendamento agendamento = criarAgendamento(clienteId,lavaJatoDonoId,StatusAgendamento.AGENDADO);
-        when(agendamentoRepository.findById(agendamento.getId())).thenReturn(Optional.of(agendamento));
-        when(agendamentoServicoRepository.findByAgendamento(agendamento)).thenReturn(agendamento.getAgendamentoServicos());
+        prepararRepositoriosParaAtualizarStatus(agendamento);
         assertThatThrownBy(() -> service.atualizarStatus(agendamento.getId(),lavaJatoIntrusoId,StatusAgendamento.CANCELADO))
-                .isInstanceOf(ValidationException.class)
+                .isExactlyInstanceOf(ValidationException.class)
                 .hasMessage("O agendamento não pertence ao lava-jato autenticado.");
         assertThat(agendamento.getStatusAgendamento()).isEqualTo(StatusAgendamento.AGENDADO);
         verifyNoInteractions(eventPublisher, horarioDisponivelCache);
@@ -120,11 +121,23 @@ class AgendamentoServiceTest {
         UUID clienteId = UUID.randomUUID();
         UUID lavaJatoId = UUID.randomUUID();
         Agendamento agendamento= criarAgendamento(clienteId,lavaJatoId,StatusAgendamento.AGENDADO);
-        when(agendamentoRepository.findById(agendamento.getId())).thenReturn(Optional.of(agendamento));
-        when(agendamentoServicoRepository.findByAgendamento(agendamento)).thenReturn(agendamento.getAgendamentoServicos());
+        prepararRepositoriosParaAtualizarStatus(agendamento);
         assertThatThrownBy(() -> service.atualizarStatus(agendamento.getId(),lavaJatoId,StatusAgendamento.AGENDADO))
-                .isInstanceOf(ValidationException.class)
+                .isExactlyInstanceOf(ValidationException.class)
                 .hasMessage("O status AGENDADO é atribuído somente na criação.");
         verifyNoInteractions(eventPublisher, horarioDisponivelCache);
     }
+    @Test
+    void naoDeveAtualizarStatusConcluidoParaCancelado(){
+        UUID clienteId = UUID.randomUUID();
+        UUID lavaJatoId = UUID.randomUUID();
+        Agendamento agendamento = criarAgendamento(clienteId,lavaJatoId,StatusAgendamento.CONCLUIDO);
+        prepararRepositoriosParaAtualizarStatus(agendamento);
+        assertThatThrownBy(() -> service.atualizarStatus(agendamento.getId(),lavaJatoId,StatusAgendamento.CANCELADO))
+                .isExactlyInstanceOf(BusinessException.class)
+                .hasMessage("Transição de status não permitida.");
+        assertThat(agendamento.getStatusAgendamento()).isEqualTo(StatusAgendamento.CONCLUIDO);
+        verifyNoInteractions(eventPublisher, horarioDisponivelCache);
+    }
+
 }
