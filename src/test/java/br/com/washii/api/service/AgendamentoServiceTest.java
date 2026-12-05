@@ -1,21 +1,24 @@
 package br.com.washii.api.service;
 
+import br.com.washii.api.events.AgendamentoStatusAlteradoEvent;
 import br.com.washii.api.exception.BusinessException;
 import br.com.washii.api.exception.ValidationException;
 import br.com.washii.api.model.*;
 import br.com.washii.api.repository.*;
 import br.com.washii.api.service.cache.ExpedienteRedisService;
 import br.com.washii.api.service.cache.HorarioDisponivelRedisService;
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
@@ -37,7 +40,7 @@ class AgendamentoServiceTest {
             mock(ServicoRepository.class),
             mock(CategoriaVeiculoServicoRepository.class),
             mock(LavaJatoService.class),
-           eventPublisher,
+            eventPublisher,
             mock(ExpedienteRedisService.class),
             horarioDisponivelCache
     );
@@ -60,6 +63,7 @@ class AgendamentoServiceTest {
         agendamento.setStatusAgendamento(status);
         agendamento.setId(UUID.randomUUID());
         agendamento.setAgendamentoServicos(agendamentoServicos);
+        agendamento.setData(LocalDate.of(2027,1,1));
         return agendamento;
     }
     private void prepararRepositoriosParaAtualizarStatus(Agendamento agendamento){
@@ -138,6 +142,31 @@ class AgendamentoServiceTest {
                 .hasMessage("Transição de status não permitida.");
         assertThat(agendamento.getStatusAgendamento()).isEqualTo(StatusAgendamento.CONCLUIDO);
         verifyNoInteractions(eventPublisher, horarioDisponivelCache);
+    }
+    @Test
+    void deveAtualizarStatusComSucesso(){
+        UUID clienteId = UUID.randomUUID();
+        UUID lavaJatoId = UUID.randomUUID();
+        Agendamento agendamento = criarAgendamento(clienteId,lavaJatoId, StatusAgendamento.AGENDADO);
+        prepararRepositoriosParaAtualizarStatus(agendamento);
+        ArgumentCaptor<AgendamentoStatusAlteradoEvent> captor =
+                ArgumentCaptor.forClass(AgendamentoStatusAlteradoEvent.class);
+
+        service.atualizarStatus(agendamento.getId(),lavaJatoId,StatusAgendamento.CONCLUIDO);
+
+        verify(horarioDisponivelCache).invalidarCache(lavaJatoId,agendamento.getData());
+        verify(eventPublisher).publishEvent(captor.capture());
+
+        AgendamentoStatusAlteradoEvent evento = captor.getValue();
+
+        assertThat(agendamento.getStatusAgendamento()).isEqualTo(StatusAgendamento.CONCLUIDO);
+        assertThat(evento.novoStatus()).isEqualTo(StatusAgendamento.CONCLUIDO);
+        assertThat(evento.statusAnterior()).isEqualTo(StatusAgendamento.AGENDADO);
+        assertThat(evento.agendamentoId()).isEqualTo(agendamento.getId());
+        assertThat(evento.lavaJatoId()).isEqualTo(lavaJatoId);
+        assertThat(evento.clienteId()).isEqualTo(clienteId);
+        assertThat(evento.nomeLavaJato()).isEqualTo("Fantasia");
+        verifyNoMoreInteractions(eventPublisher, horarioDisponivelCache);
     }
 
 }
