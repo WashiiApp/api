@@ -1,6 +1,8 @@
 package br.com.washii.api.service;
 
 import br.com.washii.api.dto.VeiculoDTO;
+import br.com.washii.api.dto.request.AtualizarClienteRequest;
+import br.com.washii.api.dto.response.ClienteResponse;
 import br.com.washii.api.exception.ResourceNotFoundException;
 import br.com.washii.api.exception.ValidationException;
 import br.com.washii.api.model.CategoriaVeiculo;
@@ -37,6 +39,77 @@ class ClienteServiceTest {
             mock(UsuarioTelefoneRepository.class),
             storageProvider
     );
+
+    @Test
+    void deveRetornarClienteQuandoAutenticadoForODono() {
+        UUID id = UUID.randomUUID();
+        Cliente cliente = new Cliente();
+        cliente.setId(id);
+        cliente.setPrimeiroNome("João");
+        cliente.setSobreNome("Silva");
+        cliente.setEmail("joao@email.com");
+
+        when(clienteRepository.findById(id)).thenReturn(Optional.of(cliente));
+
+        ClienteResponse response = clienteService.buscarPorId(id, id);
+
+        assertEquals(id, response.id());
+        assertEquals("João", response.primeiroNome());
+        verify(clienteRepository).findById(id);
+    }
+
+    @Test
+    void deveRejeitarBuscaDePerfilDeOutroCliente() {
+        UUID clienteId = UUID.randomUUID();
+        UUID outroUsuarioId = UUID.randomUUID();
+
+        ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> clienteService.buscarPorId(clienteId, outroUsuarioId)
+        );
+
+        assertEquals("A operação só pode ser realizada pelo cliente autenticado.", exception.getMessage());
+        verifyNoInteractions(clienteRepository);
+    }
+
+    @Test
+    void deveAtualizarPerfilQuandoAutenticadoForODono() {
+        UUID id = UUID.randomUUID();
+        Cliente cliente = new Cliente();
+        cliente.setId(id);
+
+        AtualizarClienteRequest request = mock(AtualizarClienteRequest.class);
+        when(request.cidade()).thenReturn("São Paulo");
+        when(request.estado()).thenReturn("SP");
+        when(request.cpf()).thenReturn("12345678901");
+        when(request.primeiroNome()).thenReturn("Maria");
+        when(request.sobreNome()).thenReturn("Souza");
+        when(request.telefone()).thenReturn(null);
+
+        when(clienteRepository.findById(id)).thenReturn(Optional.of(cliente));
+
+        ClienteResponse response = clienteService.atualizar(id, id, request);
+
+        assertEquals("Maria", response.primeiroNome());
+        assertEquals("São Paulo", cliente.getCidade());
+        assertEquals("SP", cliente.getEstado());
+        verify(clienteRepository).save(cliente);
+    }
+
+    @Test
+    void deveRejeitarAtualizacaoDePerfilDeOutroCliente() {
+        UUID clienteId = UUID.randomUUID();
+        UUID outroUsuarioId = UUID.randomUUID();
+        AtualizarClienteRequest request = mock(AtualizarClienteRequest.class);
+
+        ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> clienteService.atualizar(clienteId, outroUsuarioId, request)
+        );
+
+        assertEquals("A operação só pode ser realizada pelo cliente autenticado.", exception.getMessage());
+        verifyNoInteractions(clienteRepository);
+    }
 
     @Test
     void deveRetornarVeiculoAoBuscarPorPlacaNormalizada() {
@@ -83,7 +156,7 @@ class ClienteServiceTest {
         when(clienteRepository.findById(id)).thenReturn(Optional.of(cliente));
         when(storageProvider.upload(caminhoEsperado, bytesImagem, "image/png")).thenReturn(urlEsperada);
 
-        String urlRetornada = clienteService.atualizarFotoPerfil(id, arquivo);
+        String urlRetornada = clienteService.atualizarFotoPerfil(id, id, arquivo);
 
         assertEquals(urlEsperada, urlRetornada);
         assertEquals(urlEsperada, cliente.getFotoPerfil());
@@ -92,12 +165,27 @@ class ClienteServiceTest {
     }
 
     @Test
+    void deveRejeitarUploadDeFotoDePerfilDeOutroCliente() {
+        UUID clienteId = UUID.randomUUID();
+        UUID outroUsuarioId = UUID.randomUUID();
+        MockMultipartFile arquivo = new MockMultipartFile("arquivo", "foto.png", "image/png", new byte[]{1, 2, 3});
+
+        ValidationException exception = assertThrows(
+                ValidationException.class,
+                () -> clienteService.atualizarFotoPerfil(clienteId, outroUsuarioId, arquivo)
+        );
+
+        assertEquals("A operação só pode ser realizada pelo cliente autenticado.", exception.getMessage());
+        verifyNoInteractions(clienteRepository, storageProvider);
+    }
+
+    @Test
     void deveRejeitarUploadDeFotoVaziaNoCliente() {
         UUID id = UUID.randomUUID();
         MockMultipartFile arquivoVazio = new MockMultipartFile("arquivo", "vazio.png", "image/png", new byte[0]);
 
         assertThrows(ValidationException.class,
-                () -> clienteService.atualizarFotoPerfil(id, arquivoVazio));
+                () -> clienteService.atualizarFotoPerfil(id, id, arquivoVazio));
 
         verifyNoInteractions(storageProvider);
     }
@@ -108,7 +196,7 @@ class ClienteServiceTest {
         MockMultipartFile arquivoPdf = new MockMultipartFile("arquivo", "doc.pdf", "application/pdf", new byte[]{1, 2});
 
         assertThrows(ValidationException.class,
-                () -> clienteService.atualizarFotoPerfil(id, arquivoPdf));
+                () -> clienteService.atualizarFotoPerfil(id, id, arquivoPdf));
 
         verifyNoInteractions(storageProvider);
     }

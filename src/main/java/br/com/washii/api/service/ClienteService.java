@@ -44,17 +44,15 @@ public class ClienteService {
     private final StorageProvider storageProvider;
 
     @Transactional(readOnly = true)
-    public ClienteResponse buscarPorId(UUID id) {
-        Cliente cliente = clienteRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Cliente não encontrado com o id = " + id));
+    public ClienteResponse buscarPorId(UUID id, UUID usuarioAutenticadoId) {
+        Cliente cliente = buscarClienteAutenticado(id, usuarioAutenticadoId);
 
         return ClienteResponse.from(cliente);
     }
 
     @Transactional
-    public ClienteResponse atualizar(UUID id, AtualizarClienteRequest clienteAtualizado) {
-        Cliente cliente = clienteRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Cliente não encontrado com o id = " + id));
+    public ClienteResponse atualizar(UUID id, UUID usuarioAutenticadoId, AtualizarClienteRequest clienteAtualizado) {
+        Cliente cliente = buscarClienteAutenticado(id, usuarioAutenticadoId);
 
         cliente.setCidade(clienteAtualizado.cidade());
         cliente.setEstado(clienteAtualizado.estado());
@@ -70,7 +68,7 @@ public class ClienteService {
     }
 
     @Transactional
-    public String atualizarFotoPerfil(UUID id, MultipartFile arquivo) {
+    public String atualizarFotoPerfil(UUID id, UUID usuarioAutenticadoId, MultipartFile arquivo) {
         if (arquivo == null || arquivo.isEmpty()) {
             throw new ValidationException("Selecione uma imagem válida.");
         }
@@ -80,8 +78,7 @@ public class ClienteService {
             throw new ValidationException("Formato de imagem inválido. Envie JPEG, PNG ou WEBP.");
         }
 
-        Cliente cliente = clienteRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Cliente não encontrado com o id = " + id));
+        Cliente cliente = buscarClienteAutenticado(id, usuarioAutenticadoId);
 
         String extensao = switch (contentType) {
             case "image/png" -> ".png";
