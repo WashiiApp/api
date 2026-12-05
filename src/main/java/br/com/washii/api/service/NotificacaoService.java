@@ -5,6 +5,7 @@ import br.com.washii.api.model.Agendamento;
 import br.com.washii.api.model.Notificacao;
 import br.com.washii.api.model.TipoUsuario;
 import br.com.washii.api.repository.AgendamentoRepository;
+import br.com.washii.api.exception.ResourceNotFoundException;
 import br.com.washii.api.exception.ValidationException;
 import br.com.washii.api.repository.NotificacaoRepository;
 
@@ -29,10 +30,12 @@ public class NotificacaoService {
     @Transactional
     public void registrarNotificacao(UUID agendamentoId, TipoUsuario tipoUsuario,
                                      String titulo, String mensagem) {
-        Agendamento agendamentoRef = agendamentoRepository.getReferenceById(agendamentoId);
+        Agendamento agendamento = agendamentoRepository.findById(agendamentoId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Agendamento não encontrado com o id = " + agendamentoId));
 
         Notificacao notificacao = new Notificacao();
-        notificacao.setAgendamento(agendamentoRef);
+        notificacao.setAgendamento(agendamento);
         notificacao.setTipoRemetente(tipoUsuario);
         notificacao.setTitulo(titulo);
         notificacao.setMensagem(mensagem);
