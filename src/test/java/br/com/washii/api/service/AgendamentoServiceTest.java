@@ -23,13 +23,14 @@ import static org.mockito.Mockito.*;
 class AgendamentoServiceTest {
 
     private final AgendamentoRepository agendamentoRepository = mock(AgendamentoRepository.class);
-    private final HorarioDisponivelRedisService horarioDisponivel = mock(HorarioDisponivelRedisService.class);
+    private final HorarioDisponivelRedisService horarioDisponivelCache = mock(HorarioDisponivelRedisService.class);
     private final ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
+    private final AgendamentoServicoRepository agendamentoServicoRepository = mock(AgendamentoServicoRepository.class);
 
 
     private final AgendamentoService service = new AgendamentoService(
             agendamentoRepository,
-            mock(AgendamentoServicoRepository.class),
+            agendamentoServicoRepository,
             mock(ClienteRepository.class),
             mock(LavaJatoRepository.class),
             mock(VeiculoRepository.class),
@@ -38,8 +39,29 @@ class AgendamentoServiceTest {
             mock(LavaJatoService.class),
            eventPublisher,
             mock(ExpedienteRedisService.class),
-            horarioDisponivel
+            horarioDisponivelCache
     );
+    private Agendamento criarAgendamento(UUID clienteId,UUID lavaJatoId, StatusAgendamento status){
+        Veiculo veiculo = new Veiculo();
+        Cliente cliente = new Cliente();
+        List<AgendamentoServico> agendamentoServicos = new ArrayList<>();
+        Agendamento agendamento = new Agendamento();
+        AgendamentoServico agendamentoServico = new AgendamentoServico();
+        Servico servico = new Servico();
+        LavaJato lavaJato = new LavaJato();
+        lavaJato.setId(lavaJatoId);
+        lavaJato.setNomeFantasia("Fantasia");
+        servico.setLavaJato(lavaJato);
+        agendamentoServico.setServico(servico);
+        agendamentoServicos.add(agendamentoServico);
+        cliente.setId(clienteId);
+        veiculo.setCliente(cliente);
+        agendamento.setVeiculo(veiculo);
+        agendamento.setStatusAgendamento(status);
+        agendamento.setId(UUID.randomUUID());
+        agendamento.setAgendamentoServicos(agendamentoServicos);
+        return agendamento;
+    }
 
     @Test
     void naoDeveCancelarAgendamentoConcluidoPeloCliente() {
@@ -64,32 +86,11 @@ class AgendamentoServiceTest {
         verify(agendamentoRepository).findById(agendamentoId);
         verifyNoMoreInteractions(agendamentoRepository);
     }
-    private Agendamento criarAgendamento(UUID clienteId, StatusAgendamento status){
-        Veiculo veiculo = new Veiculo();
-        Cliente cliente = new Cliente();
-        List<AgendamentoServico> agendamentoServicos = new ArrayList<>();
-        Agendamento agendamento = new Agendamento();
-        AgendamentoServico agendamentoServico = new AgendamentoServico();
-        Servico servico = new Servico();
-        LavaJato lavaJato = new LavaJato();
-        lavaJato.setId(UUID.randomUUID());
-        lavaJato.setNomeFantasia("Fantasia");
-        servico.setLavaJato(lavaJato);
-        agendamentoServico.setServico(servico);
-        agendamentoServicos.add(agendamentoServico);
-        cliente.setId(clienteId);
-        veiculo.setCliente(cliente);
-        agendamento.setVeiculo(veiculo);
-        agendamento.setStatusAgendamento(status);
-        agendamento.setId(UUID.randomUUID());
-        agendamento.setAgendamentoServicos(agendamentoServicos);
-        return agendamento;
-    }
 
     @Test
     void naoDeveCancelarAgendamentoFeitoPorOutroCliente(){
         UUID clienteDono = UUID.randomUUID();
-        Agendamento agendamento = criarAgendamento(clienteDono, StatusAgendamento.AGENDADO);
+        Agendamento agendamento = criarAgendamento(clienteDono,UUID.randomUUID(), StatusAgendamento.AGENDADO);
         UUID outroCliente = UUID.randomUUID();
 
         when(agendamentoRepository.findById(agendamento.getId())).thenReturn(Optional.of(agendamento));
@@ -98,6 +99,20 @@ class AgendamentoServiceTest {
                 .isInstanceOf(ValidationException.class)
                 .hasMessage("O agendamento não pertence ao cliente autenticado.");
         assertThat(agendamento.getStatusAgendamento()).isEqualTo(StatusAgendamento.AGENDADO);
-        verifyNoMoreInteractions(eventPublisher,horarioDisponivel);
+        verifyNoInteractions(eventPublisher, horarioDisponivelCache);
+    }
+    @Test
+    void naoDeveAtualizarStatusSemVinculoComLavaJato(){
+        UUID clienteId = UUID.randomUUID();
+        UUID lavaJatoDonoId = UUID.randomUUID();
+        UUID lavaJatoIntrusoId = UUID.randomUUID();
+        Agendamento agendamento = criarAgendamento(clienteId,lavaJatoDonoId,StatusAgendamento.AGENDADO);
+        when(agendamentoRepository.findById(agendamento.getId())).thenReturn(Optional.of(agendamento));
+        when(agendamentoServicoRepository.findByAgendamento(agendamento)).thenReturn(agendamento.getAgendamentoServicos());
+        assertThatThrownBy(() -> service.atualizarStatus(agendamento.getId(),lavaJatoIntrusoId,StatusAgendamento.CANCELADO))
+                .isInstanceOf(ValidationException.class)
+                .hasMessage("O agendamento não pertence ao lava-jato autenticado.");
+        assertThat(agendamento.getStatusAgendamento()).isEqualTo(StatusAgendamento.AGENDADO);
+        verifyNoInteractions(eventPublisher, horarioDisponivelCache);
     }
 }
