@@ -81,12 +81,12 @@ public class ServicoService {
     }
 
     @Transactional
-    public void atualizarServico(UUID lavaJatoId, UUID servicoId, CadastroServicoRequest request) {
+    public void atualizarServico(UUID lavaJatoId, UUID servicoId, AtualizacaoServicoRequest request) {
         atualizarServico(lavaJatoId, servicoId, request, null);
     }
 
     @Transactional
-    public void atualizarServico(UUID lavaJatoId, UUID servicoId, CadastroServicoRequest request, UUID usuarioId) {
+    public void atualizarServico(UUID lavaJatoId, UUID servicoId, AtualizacaoServicoRequest request, UUID usuarioId) {
         if (usuarioId != null && !lavaJatoId.equals(usuarioId)) {
             throw new ValidationException("A operação só pode ser executada pelo lava-jato autenticado.");
         }
