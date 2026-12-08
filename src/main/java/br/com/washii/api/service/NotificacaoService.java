@@ -10,6 +10,9 @@ import br.com.washii.api.exception.ValidationException;
 import br.com.washii.api.repository.NotificacaoRepository;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +26,16 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class NotificacaoService {
+
+    /**
+     * Tamanho padrão da página quando o cliente não informa {@code size}.
+     */
+    static final int TAMANHO_PADRAO_PAGINA = 20;
+
+    /**
+     * Tamanho máximo da página; valores acima dele são normalizados para este limite.
+     */
+    static final int TAMANHO_MAXIMO_PAGINA = 100;
 
     private final NotificacaoRepository notificacaoRepository;
     private final AgendamentoRepository agendamentoRepository;
@@ -48,36 +61,79 @@ public class NotificacaoService {
 
     @Transactional(readOnly = true)
     public List<NotificacaoResponse> listarRecebidasPorCliente(UUID clienteId) {
-        return listarRecebidasPorCliente(clienteId, null);
+        return listarRecebidasPorCliente(clienteId, null, null);
     }
 
     @Transactional(readOnly = true)
     public List<NotificacaoResponse> listarRecebidasPorCliente(UUID clienteId, UUID usuarioId) {
-        if (usuarioId != null && !clienteId.equals(usuarioId)) {
-            throw new ValidationException("A operação só pode ser executada pelo usuário autenticado.");
-        }
+        return listarRecebidasPorCliente(clienteId, usuarioId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<NotificacaoResponse> listarRecebidasPorCliente(UUID clienteId, UUID usuarioId, Boolean lida) {
+        validarDono(clienteId, usuarioId);
         return notificacaoRepository
-                .buscarPorCliente(clienteId, TipoUsuario.LAVA_JATO)
+                .buscarPorCliente(clienteId, TipoUsuario.LAVA_JATO, lida)
                 .stream()
                 .map(NotificacaoResponse::fromEntity)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Page<NotificacaoResponse> listarRecebidasPorClientePaginada(
+            UUID clienteId, UUID usuarioId, Boolean lida, Integer page, Integer size) {
+        validarDono(clienteId, usuarioId);
+        return notificacaoRepository
+                .buscarPorClientePaginado(clienteId, TipoUsuario.LAVA_JATO, lida, paginar(page, size))
+                .map(NotificacaoResponse::fromEntity);
     }
 
     @Transactional(readOnly = true)
     public List<NotificacaoResponse> listarRecebidasPorLavaJato(UUID lavaJatoId) {
-        return listarRecebidasPorLavaJato(lavaJatoId, null);
+        return listarRecebidasPorLavaJato(lavaJatoId, null, null);
     }
 
     @Transactional(readOnly = true)
     public List<NotificacaoResponse> listarRecebidasPorLavaJato(UUID lavaJatoId, UUID usuarioId) {
-        if (usuarioId != null && !lavaJatoId.equals(usuarioId)) {
-            throw new ValidationException("A operação só pode ser executada pelo usuário autenticado.");
-        }
+        return listarRecebidasPorLavaJato(lavaJatoId, usuarioId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<NotificacaoResponse> listarRecebidasPorLavaJato(UUID lavaJatoId, UUID usuarioId, Boolean lida) {
+        validarDono(lavaJatoId, usuarioId);
         return notificacaoRepository
-                .buscarPorLavaJato(lavaJatoId, TipoUsuario.CLIENTE)
+                .buscarPorLavaJato(lavaJatoId, TipoUsuario.CLIENTE, lida)
                 .stream()
                 .map(NotificacaoResponse::fromEntity)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Page<NotificacaoResponse> listarRecebidasPorLavaJatoPaginada(
+            UUID lavaJatoId, UUID usuarioId, Boolean lida, Integer page, Integer size) {
+        validarDono(lavaJatoId, usuarioId);
+        return notificacaoRepository
+                .buscarPorLavaJatoPaginado(lavaJatoId, TipoUsuario.CLIENTE, lida, paginar(page, size))
+                .map(NotificacaoResponse::fromEntity);
+    }
+
+    private void validarDono(UUID idSolicitado, UUID usuarioId) {
+        if (usuarioId != null && !idSolicitado.equals(usuarioId)) {
+            throw new ValidationException("A operação só pode ser executada pelo usuário autenticado.");
+        }
+    }
+
+    /**
+     * Monta o {@link Pageable} com as regras de paginação da API:
+     * página inicial 0 (valores negativos são normalizados), tamanho padrão
+     * {@link #TAMANHO_PADRAO_PAGINA} e tamanho máximo {@link #TAMANHO_MAXIMO_PAGINA}.
+     */
+    private Pageable paginar(Integer page, Integer size) {
+        int numeroPagina = page == null || page < 0 ? 0 : page;
+        int tamanho = size == null || size < 1
+                ? TAMANHO_PADRAO_PAGINA
+                : Math.min(size, TAMANHO_MAXIMO_PAGINA);
+        return PageRequest.of(numeroPagina, tamanho);
     }
 
     @Transactional
