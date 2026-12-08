@@ -7,7 +7,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -18,15 +17,33 @@ public class NotificacaoController {
     private final NotificacaoService notificacaoService;
 
     @GetMapping("/cliente/{clienteId}")
-    public ResponseEntity<List<NotificacaoResponse>> listarPorCliente(@PathVariable UUID clienteId, Authentication authentication) {
+    public ResponseEntity<?> listarPorCliente(
+            @PathVariable UUID clienteId,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) Boolean lida,
+            Authentication authentication) {
         UUID usuarioId = authentication != null ? UUID.fromString(authentication.getName()) : null;
-        return ResponseEntity.ok(notificacaoService.listarRecebidasPorCliente(clienteId, usuarioId));
+        if (page == null && size == null) {
+            // Comportamento legado: sem parâmetros de página, devolve a lista completa.
+            return ResponseEntity.ok(notificacaoService.listarRecebidasPorCliente(clienteId, usuarioId, lida));
+        }
+        return ResponseEntity.ok(notificacaoService.listarRecebidasPorClientePaginada(clienteId, usuarioId, lida, page, size));
     }
 
     @GetMapping("/lava-jato/{lavaJatoId}")
-    public ResponseEntity<List<NotificacaoResponse>> listarPorLavaJato(@PathVariable UUID lavaJatoId, Authentication authentication) {
+    public ResponseEntity<?> listarPorLavaJato(
+            @PathVariable UUID lavaJatoId,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            @RequestParam(required = false) Boolean lida,
+            Authentication authentication) {
         UUID usuarioId = authentication != null ? UUID.fromString(authentication.getName()) : null;
-        return ResponseEntity.ok(notificacaoService.listarRecebidasPorLavaJato(lavaJatoId, usuarioId));
+        if (page == null && size == null) {
+            // Comportamento legado: sem parâmetros de página, devolve a lista completa.
+            return ResponseEntity.ok(notificacaoService.listarRecebidasPorLavaJato(lavaJatoId, usuarioId, lida));
+        }
+        return ResponseEntity.ok(notificacaoService.listarRecebidasPorLavaJatoPaginada(lavaJatoId, usuarioId, lida, page, size));
     }
 
     @PatchMapping("/{id}/ler")
