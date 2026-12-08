@@ -257,7 +257,7 @@ public class ServicoService {
                 .existsAgendamentoConcluidoByServicoIdAndClienteId(servico.getId(), cliente.getId());
 
         if (!Boolean.TRUE.equals(jaUsouServico)) {
-            throw new IllegalArgumentException(
+            throw new ValidationException(
                     "Não é possível um cliente avaliar um serviço o qual ainda não tenha usado");
         }
 
