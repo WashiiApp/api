@@ -1,6 +1,7 @@
 package br.com.washii.api.service.cache;
 
 import br.com.washii.api.dto.response.ServicoResponse;
+import br.com.washii.api.exception.ResourceNotFoundException;
 import br.com.washii.api.model.CategoriaVeiculoServico;
 import br.com.washii.api.model.LavaJato;
 import br.com.washii.api.model.Servico;
@@ -49,7 +50,7 @@ public class ServicoRedisService extends BaseRedisCacheService {
 
         return buscarOuCarregar(cacheKey, collectionType, () -> {
             LavaJato lavaJato = lavaJatoRepository.findById(lavaJatoId)
-                    .orElseThrow(() -> new IllegalArgumentException("Lava Jato não encontrado com o id = " + lavaJatoId));
+                    .orElseThrow(() -> new ResourceNotFoundException("Lava Jato não encontrado com o id = " + lavaJatoId));
 
             List<Servico> servicos = servicoRepository.findAllByLavaJato(lavaJato);
 
