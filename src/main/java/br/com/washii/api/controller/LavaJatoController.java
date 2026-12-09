@@ -263,7 +263,7 @@ public class LavaJatoController {
     }
 
     @DeleteMapping("/{lavaJatoId}/servicos/{servicoId}/precos/{precoId}")
-    public ResponseEntity<CategoriaVeiculoServicoResponse> buscarPorCustomizacoes(
+    public ResponseEntity<Void> deletarCustomizacaoDeServico(
             @PathVariable UUID lavaJatoId,
             @PathVariable UUID servicoId,
             @PathVariable UUID precoId,
