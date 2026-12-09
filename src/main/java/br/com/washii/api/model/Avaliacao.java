@@ -43,14 +43,9 @@ public class Avaliacao {
     @Column
     private LocalDate data;
 
-    /*
-     * Nota: A restrição "check (nivel_satisfacao between 1 and 5)" sera garantida
-     * pelo banco de dados conforme o script SQL de schema.sql, mas a nivel de codigo, talvez,
-     * pode usar @Min(1) e @Max(5) do pacote 'jakarta.validation.constraints'. (A se pensar/Implementar )
-     * TODO
-     */
     @Column(name = "nivel_satisfacao")
     private Integer nivelSatisfacao;
+    // Validação de intervalo [1, 5] garantida no contrato de entrada por AvaliacaoRequest (@Min/@Max).
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

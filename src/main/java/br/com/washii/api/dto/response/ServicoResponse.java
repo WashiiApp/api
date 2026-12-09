@@ -24,7 +24,7 @@ public record ServicoResponse(
         if (servico.getCategoriaServico() != null) {
             categoriaDto = new CategoriaResumoDTO(
                     servico.getCategoriaServico().getId(),
-                    servico.getCategoriaServico().getNome() // Ajuste o getter caso o nome do método seja diferente
+                    servico.getCategoriaServico().getNome()
             );
         }
 
