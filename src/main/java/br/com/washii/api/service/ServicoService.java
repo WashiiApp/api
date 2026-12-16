@@ -17,6 +17,9 @@ import br.com.washii.api.exception.BusinessException;
 import com.github.benmanes.caffeine.cache.Cache;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +31,16 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class ServicoService {
+
+    /**
+     * Tamanho padrão da página quando o cliente não informa {@code size}.
+     */
+    static final int TAMANHO_PADRAO_PAGINA = 20;
+
+    /**
+     * Tamanho máximo da página; valores acima dele são normalizados para este limite.
+     */
+    static final int TAMANHO_MAXIMO_PAGINA = 100;
 
     private final ServicoRepository servicoRepository;
     private final CategoriaServicoRepository catServicoRepository;
@@ -237,6 +250,40 @@ public class ServicoService {
         return avaliacaos.stream()
                 .map(AvaliacaoResponse::fromEntity)
                 .toList();
+    }
+
+    public Page<AvaliacaoResponse> buscarAvaliacoes(UUID lavaJatoId, UUID servicoId, Integer page, Integer size) {
+        return buscarAvaliacoesPaginadas(lavaJatoId, servicoId, page, size);
+    }
+
+    /**
+     * Lista as avaliações de forma paginada, com as mesmas regras de
+     * {@code GET /notificacoes}: página inicial 0 (negativa vira 0), tamanho
+     * padrão {@value #TAMANHO_PADRAO_PAGINA} quando {@code size} não é
+     * informado (ou é menor que 1) e tamanho máximo
+     * {@value #TAMANHO_MAXIMO_PAGINA}.
+     */
+    @Transactional(readOnly = true)
+    public Page<AvaliacaoResponse> buscarAvaliacoesPaginadas(
+            UUID lavaJatoId, UUID servicoId, Integer page, Integer size) {
+        Servico servico = validarEObterServico(lavaJatoId, servicoId);
+
+        return avaliacaoRepository
+                .findAllByServico(servico, paginar(page, size))
+                .map(AvaliacaoResponse::fromEntity);
+    }
+
+    /**
+     * Monta o {@link Pageable} com as regras de paginação da API:
+     * página inicial 0 (valores negativos são normalizados), tamanho padrão
+     * {@link #TAMANHO_PADRAO_PAGINA} e tamanho máximo {@link #TAMANHO_MAXIMO_PAGINA}.
+     */
+    private Pageable paginar(Integer page, Integer size) {
+        int numeroPagina = page == null || page < 0 ? 0 : page;
+        int tamanho = size == null || size < 1
+                ? TAMANHO_PADRAO_PAGINA
+                : Math.min(size, TAMANHO_MAXIMO_PAGINA);
+        return PageRequest.of(numeroPagina, tamanho);
     }
 
     public void salvarAvaliacao(UUID lavaJatoId, UUID servicoId, AvaliacaoRequest request) {
