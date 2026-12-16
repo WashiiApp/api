@@ -189,14 +189,22 @@ public class LavaJatoController {
     //Avaliação de Serviços
 
     @GetMapping("{lavaJatoId}/servicos/{servicoId}/avaliacoes")
-    public ResponseEntity<List<AvaliacaoResponse>> buscarAvaliacoes(
+    public ResponseEntity<?> buscarAvaliacoes(
             @PathVariable UUID lavaJatoId,
-            @PathVariable UUID servicoId
+            @PathVariable UUID servicoId,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size
     ){
-        List<AvaliacaoResponse> avaliacoesResponse = servicoService
-                .buscarAvaliacoes(lavaJatoId, servicoId);
+        if (page == null && size == null) {
+            // Comportamento legado: sem parâmetros de página, devolve a lista completa.
+            List<AvaliacaoResponse> avaliacoesResponse = servicoService
+                    .buscarAvaliacoes(lavaJatoId, servicoId);
 
-        return ResponseEntity.ok(avaliacoesResponse);
+            return ResponseEntity.ok(avaliacoesResponse);
+        }
+        // Com page/size: devolve Page (tamanho padrão 20, máximo 100 — ver ServicoService).
+        return ResponseEntity.ok(servicoService
+                .buscarAvaliacoesPaginadas(lavaJatoId, servicoId, page, size));
     }
 
     @PostMapping("{lavaJatoId}/servicos/{servicoId}/avaliacoes")
